@@ -550,7 +550,10 @@ button.av-chip:active{transform:scale(.96)}
 }
 
 /* Bonbon-Liste (feat_bonbon.js), nur bis 10.12.2026 */
-.bb-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.bb-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;grid-template-columns:1fr 1fr;grid-template-rows:repeat(20,auto);grid-auto-flow:column}   /* zwei Spalten: links 1–20, rechts 21–40 */
+@media (max-width:640px){.bb-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}}   /* Handy hochkant: eine Spalte */
+.bb-list li{min-width:0;display:flex}
+.bb-list li>.bb-row{flex:1}
 .bb-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--dz-line,#d8d5ce);border-radius:15px;background:var(--dz-surface,#fbfaf7);color:var(--dz-ink,#303536);font:inherit;font-size:1rem;cursor:pointer}
 .bb-row.on{background:var(--dz-ok-bg,#e3ece6)}
 .bb-row.on .bb-t{text-decoration:line-through;color:var(--dz-mute,#697071)}
@@ -10117,7 +10120,7 @@ registerFeature({
   goals: () => []
 });
 
-const APP_BUILD = '443555f8';
+const APP_BUILD = '62f55ffb';
 /* =====================================================================
    ELTERN-BEREICH (PIN-geschützt) – zweisprachig: Deutsch / English (nur dieser Bereich; die App für das Kind bleibt Deutsch)
    S.cfg.plang = 'de' | 'en'. Texte: PT('deutsch', 'english').
