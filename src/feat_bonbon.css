@@ -1,0 +1,9 @@
+/* Bonbon-Liste (feat_bonbon.js), nur bis 10.12.2026 */
+.bb-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.bb-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--dz-line,#d8d5ce);border-radius:15px;background:var(--dz-surface,#fbfaf7);color:var(--dz-ink,#303536);font:inherit;font-size:1rem;cursor:pointer}
+.bb-row.on{background:var(--dz-ok-bg,#e3ece6)}
+.bb-row.on .bb-t{text-decoration:line-through;color:var(--dz-mute,#697071)}
+.bb-box{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--dz-accent,#526a70);display:grid;place-items:center;font-weight:800;color:#fff}
+.bb-row.on .bb-box{background:var(--dz-ok,#3f7a56);border-color:var(--dz-ok,#3f7a56)}
+.bb-n{flex:none;min-width:2.2em;font-weight:800;color:var(--dz-mute,#697071)}
+.bb-note{text-align:center;color:var(--dz-mute,#697071);font-size:.9rem}

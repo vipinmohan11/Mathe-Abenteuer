@@ -262,7 +262,7 @@ const worldTileL = (id, i) => {
 VIEWS.rewards = () => {
   const ids = ['shop', 'welt', 'memory'].concat(DZ_FLAGS.map(x => x.id).filter(flagOn)).filter(id => id === 'shop' || id === 'memory' || FEATS[id]);
   return topBar('Meine Welt', 'home') + dzHero('', 'Meine Welt', 'Von dir verdient. Für dich gemacht.', '', 'sm') + dzSec('Entdecken & sammeln') +
-    dzGrid(HOME_N, ids.map(worldTileL).join(''), 'dz-home4 dz-kreativ') +
+    dzGrid(HOME_N, ids.map(worldTileL).join('') + ((typeof bbActive === 'function' && bbActive()) ? bbTile(TILE_CLS[ids.length % 3]) : ''), 'dz-home4 dz-kreativ') +   // Bonbon-Liste nur bis 10.12.2026
     `<p class="ad-creative-note">${creativeOK() ? (creativeMode() === 'always' ? 'Deine Kreativbereiche sind offen.' : `Deine Kreativzeit: ${fmtT(creativeLeft())}`) : esc(creativeInfo())}</p>`;
 };
 /* ---------- Ideenwerkstatt (früher „Kreativhefte“): Meine Musik, Geschichte und Notenheft, direkt auf der Startseite, nie gesperrt.

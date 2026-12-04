@@ -549,6 +549,16 @@ button.av-chip:active{transform:scale(.96)}
   .av-one .av-pv{width:120px;height:120px}
 }
 
+/* Bonbon-Liste (feat_bonbon.js), nur bis 10.12.2026 */
+.bb-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.bb-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--dz-line,#d8d5ce);border-radius:15px;background:var(--dz-surface,#fbfaf7);color:var(--dz-ink,#303536);font:inherit;font-size:1rem;cursor:pointer}
+.bb-row.on{background:var(--dz-ok-bg,#e3ece6)}
+.bb-row.on .bb-t{text-decoration:line-through;color:var(--dz-mute,#697071)}
+.bb-box{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--dz-accent,#526a70);display:grid;place-items:center;font-weight:800;color:#fff}
+.bb-row.on .bb-box{background:var(--dz-ok,#3f7a56);border-color:var(--dz-ok,#3f7a56)}
+.bb-n{flex:none;min-width:2.2em;font-weight:800;color:var(--dz-mute,#697071)}
+.bb-note{text-align:center;color:var(--dz-mute,#697071);font-size:.9rem}
+
 /* ===== Mein Buch ===== */
 .bk-head{margin:0 0 6px}
 .bk-idx button{min-width:64px;display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:4px 12px}
@@ -9022,7 +9032,7 @@ const worldTileL = (id, i) => {
 VIEWS.rewards = () => {
   const ids = ['shop', 'welt', 'memory'].concat(DZ_FLAGS.map(x => x.id).filter(flagOn)).filter(id => id === 'shop' || id === 'memory' || FEATS[id]);
   return topBar('Meine Welt', 'home') + dzHero('', 'Meine Welt', 'Von dir verdient. Für dich gemacht.', '', 'sm') + dzSec('Entdecken & sammeln') +
-    dzGrid(HOME_N, ids.map(worldTileL).join(''), 'dz-home4 dz-kreativ') +
+    dzGrid(HOME_N, ids.map(worldTileL).join('') + ((typeof bbActive === 'function' && bbActive()) ? bbTile(TILE_CLS[ids.length % 3]) : ''), 'dz-home4 dz-kreativ') +   // Bonbon-Liste nur bis 10.12.2026
     `<p class="ad-creative-note">${creativeOK() ? (creativeMode() === 'always' ? 'Deine Kreativbereiche sind offen.' : `Deine Kreativzeit: ${fmtT(creativeLeft())}`) : esc(creativeInfo())}</p>`;
 };
 /* ---------- Ideenwerkstatt (früher „Kreativhefte“): Meine Musik, Geschichte und Notenheft, direkt auf der Startseite, nie gesperrt.
@@ -9967,6 +9977,46 @@ Object.assign(DZ_ART, {
 });
 
 /* =====================================================================
+   BONBON-LISTE (in Meine Welt, nur vom 04.12. bis 10.12.2026): 40 Komplimente für die Adventskalender-Bonbons der Klasse.
+   Jede Zeile hat ein Häkchen („erledigt“). Ab dem 11.12.2026 (Gerätedatum) ist die Kachel weg.
+   Zählt NICHT zur Nutzungszeit und ist nie gesperrt: 'bonbon' steht in HW_FREE (feat_zeit.js).
+   Zustand bewusst getrennt vom Spielstand: localStorage 'dz_bonbon_2026' = { '0': true, … } (keine Münzen, kein Sync).
+   ===================================================================== */
+const BB_KEY = 'dz_bonbon_2026', BB_LAST = '2026-12-10';
+const BB_LIST = [
+  'Du hast ein Herz so warm wie heißer Kakao.', 'Dein Lachen ist ansteckend – einfach toll!', 'Du bist ein richtig guter Freund.', 'Du leuchtest heller als jede Adventskerze.',
+  'Du bist mutig, auch wenn etwas schwierig ist.', 'Deine Ideen sind einfach genial.', 'Mit dir macht alles mehr Spaß.', 'Du bist hilfsbereit – das merkt jeder.',
+  'Du bist einzigartig, wie eine Schneeflocke.', 'Du hast eine tolle Fantasie.', 'Du kannst super gut zuhören.', 'Du bist süßer als jedes Plätzchen.',
+  'Du gibst niemals auf – stark!', 'Du bist ein echter Sonnenschein, auch im Winter.', 'Du bist freundlich zu allen – das ist etwas Besonderes.', 'Du bist richtig clever.',
+  'Deine gute Laune macht alle froh.', 'Du bist ein Stern in unserer Klasse.', 'Du bist kreativ und voller Ideen.', 'Du teilst gerne – das ist wunderbar.',
+  'Du bist ehrlich, und darauf kann man sich verlassen.', 'Du bist ein echtes Geschenk für deine Freunde.', 'Du bist neugierig und lernst schnell.', 'Du hast ein großes Herz.',
+  'Du bringst andere zum Lachen.', 'Du bist geduldig – das kann nicht jeder.', 'Du funkelst wie der Weihnachtsbaum.', 'Du bist ein tolles Teammitglied.',
+  'Du bist stärker, als du denkst.', 'Du bist witzig und klug zugleich.', 'Du tröstest andere, wenn sie traurig sind.', 'Du hast tolle Ideen beim Spielen.',
+  'Du bist aufmerksam und nett.', 'Du bist mutig genug, Neues auszuprobieren.', 'Du machst die Welt ein bisschen schöner.', 'Du bist so wertvoll wie ein Schatz.',
+  'Du bist fleißig und gibst dir Mühe.', 'Du bist ein echter Weihnachtsengel.', 'Du bist großartig, genau so wie du bist.', 'Du bist wunderbar – frohe Adventszeit!'
+];
+const bbActive = () => ymd() <= BB_LAST;
+const bbGet = () => { try { return JSON.parse(localStorage.getItem(BB_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const bbSet = d => { try { localStorage.setItem(BB_KEY, JSON.stringify(d)); } catch (e) { } };
+const bbDone = () => Object.keys(bbGet()).filter(k => bbGet()[k]).length;
+const BB_ART = '<svg viewBox="0 0 64 52" aria-hidden="true" focusable="false"><path d="M14 26 3 16v20Z" fill="#e9d9da" stroke="#52676c" stroke-width="2.6" stroke-linejoin="round"/><path d="M50 26l11-10v20Z" fill="#e9d9da" stroke="#52676c" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="32" cy="26" rx="19" ry="13" fill="#f1e4b6" stroke="#52676c" stroke-width="2.6"/><path d="M22 15c4 6 4 16 0 22M32 13c4 7 4 19 0 26M42 15c4 6 4 16 0 22" fill="none" stroke="#8e5962" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const bbTile = cls => dzTile({ cls, html: BB_ART, title: 'Bonbon-Liste', sub: `${bbDone()} von ${BB_LIST.length} erledigt`, act: 'bonbon' });
+
+VIEWS.bonbon = () => {
+  if (!bbActive()) return topBar('Bonbon-Liste', 'rewards') + `<div class="card"><p>Die Bonbon-Liste ist vorbei. Frohe Adventszeit!</p></div>`;
+  const d = bbGet(), n = bbDone();
+  return topBar('Bonbon-Liste', 'rewards') +
+    dzHero('Adventskalender', '🍬 Bonbon-Komplimente', `${n} von ${BB_LIST.length} erledigt. Tippe eine Zeile an, wenn das Bonbon fertig ist.`, '', 'sm') +
+    `<ol class="bb-list">${BB_LIST.map((t, i) => `<li><button class="bb-row${d[i] ? ' on' : ''}" data-act="bbTog" data-arg="${i}" role="checkbox" aria-checked="${d[i] ? 'true' : 'false'}"><span class="bb-box">${d[i] ? '✓' : ''}</span><span class="bb-n">${i + 1}.</span><span class="bb-t">${esc(t)}</span></button></li>`).join('')}</ol>` +
+    `<p class="bb-note">Diese Liste verschwindet am 11.12. von selbst. Sie zählt nicht zur Zeit.</p>`;
+};
+Object.assign(ACT, {
+  bonbon: () => go('bonbon'),
+  bbTog: a => { const d = bbGet(), i = +a; if (d[i]) delete d[i]; else d[i] = true; bbSet(d); render(); }
+});
+DZ_LABEL.bonbon = 'Bonbon-Liste';
+
+/* =====================================================================
    MEIN BUCH: pro Heft eine Seite – Titel, Fortschritt, verdiente Stempel (STAMP_DEFS in rewards.js)
    und 4 Sticker-Plätze. Sticker gibt es nur im Shop / als Meilenstein. Gestalten nur in der Kreativzeit (UI.ro === false).
    S.buch = { st: { '<heftId>': [stickerId|null ×4] } }
@@ -10067,7 +10117,7 @@ registerFeature({
   goals: () => []
 });
 
-const APP_BUILD = '646fefdc';
+const APP_BUILD = '443555f8';
 /* =====================================================================
    ELTERN-BEREICH (PIN-geschützt) – zweisprachig: Deutsch / English (nur dieser Bereich; die App für das Kind bleibt Deutsch)
    S.cfg.plang = 'de' | 'en'. Texte: PT('deutsch', 'english').
@@ -17324,7 +17374,7 @@ registerFeature({
             S.daily.rgExt = { tot, a:{} }  – heutige Verlängerung durch die Eltern (zusätzlich zu den Grenzen)
             S.hw = { log: { 'JJJJ-MM-TT': true|false }, notified: 'JJJJ-MM-TT' }  – für den „2 Tage ohne Hausaufgaben“-Hinweis
    ===================================================================== */
-const HW_FREE = /^(home|hefte|extra|module|topic|play|block|review|mistakes|testSetup|test|testResult|result|newRound|parent|weltEltern|limit|kopf|kreativhefte|notiz|noten|musik|musikSongs|story|storyread|geo[A-Za-z]*)$/;   // immer offen: Hefte, Europa Entdecker, Ideenwerkstatt (Musik, Geschichte, Notenheft)
+const HW_FREE = /^(home|hefte|extra|module|topic|play|block|review|mistakes|testSetup|test|testResult|result|newRound|parent|weltEltern|limit|kopf|kreativhefte|notiz|noten|musik|musikSongs|story|storyread|bonbon|geo[A-Za-z]*)$/;   // immer offen: Hefte, Europa Entdecker, Ideenwerkstatt (Musik, Geschichte, Notenheft)
 const HW_HUB = /^(rewards)$/;
 const HW_N = 25, HW_SEC = 20 * 60, RG_AREA_CAP = 5 * 60, RG_TOTAL_CAP = 10 * 60, FREE_SEC = 4 * 60;
 

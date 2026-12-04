@@ -16,7 +16,7 @@
             S.daily.rgExt = { tot, a:{} }  – heutige Verlängerung durch die Eltern (zusätzlich zu den Grenzen)
             S.hw = { log: { 'JJJJ-MM-TT': true|false }, notified: 'JJJJ-MM-TT' }  – für den „2 Tage ohne Hausaufgaben“-Hinweis
    ===================================================================== */
-const HW_FREE = /^(home|hefte|extra|module|topic|play|block|review|mistakes|testSetup|test|testResult|result|newRound|parent|weltEltern|limit|kopf|kreativhefte|notiz|noten|musik|musikSongs|story|storyread|geo[A-Za-z]*)$/;   // immer offen: Hefte, Europa Entdecker, Ideenwerkstatt (Musik, Geschichte, Notenheft)
+const HW_FREE = /^(home|hefte|extra|module|topic|play|block|review|mistakes|testSetup|test|testResult|result|newRound|parent|weltEltern|limit|kopf|kreativhefte|notiz|noten|musik|musikSongs|story|storyread|bonbon|geo[A-Za-z]*)$/;   // immer offen: Hefte, Europa Entdecker, Ideenwerkstatt (Musik, Geschichte, Notenheft)
 const HW_HUB = /^(rewards)$/;
 const HW_N = 25, HW_SEC = 20 * 60, RG_AREA_CAP = 5 * 60, RG_TOTAL_CAP = 10 * 60, FREE_SEC = 4 * 60;
 
