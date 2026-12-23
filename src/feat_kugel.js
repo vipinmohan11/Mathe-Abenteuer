@@ -64,16 +64,24 @@ function kgZu() { const l = kgLay; if (!l) return; kgLay = null; document.body.c
 function kgAuf() {
   if (!$('#kgHost')) return kgZu();                       // Bereich ist gerade gesperrt oder die Zeit ist um
   if (kgLay) return;
-  const SK = kgLade(); if (!SK) return;
   const lay = kgLay = document.createElement('div'); lay.className = 'kg-lay'; document.body.appendChild(lay); document.body.classList.add('kg-on');
+  const zu = () => { if (kgLay !== lay) return; kgZu(); ACT.back('rewards'); };
+  const panne = e => { console.error(e); if (kgLay !== lay) return; lay.innerHTML = '<div class="kg-info"><p><b>Die Schneekugeln lassen sich hier nicht öffnen.</b></p><p>Aktualisiere Chrome auf diesem Gerät und versuch es noch einmal.</p><button class="btn">Zurück</button><small></small></div>'; lay.querySelector('small').textContent = String(e && e.message || e || '').slice(0, 160); lay.querySelector('button').onclick = zu; };
+  lay.innerHTML = '<div class="kg-info"><p>Die Schneekugeln werden geholt …</p></div>';
+  setTimeout(() => { if (kgLay !== lay) return; try { kgStart(lay, zu, panne); } catch (e) { panne(e); } }, 30);   // erst zeichnen, dann den 3D-Teil lesen
+}
+function kgStart(lay, zu, panne) {
+  let fehler = ''; const h = e => { fehler = e.message; }; addEventListener('error', h); const SK = kgLade(); removeEventListener('error', h);
+  if (!SK) return panne(fehler || 'Modul fehlt');
+  lay.textContent = '';
   const k = kgS();
   SK.oeffnen({
     ziel: lay, speicher: KG_DB, ohneFoto: !S.cfg.kgFoto,
-    aufgaben: KG_ZIELE.filter(z => z.id !== 'foto' || S.cfg.kgFoto).map(z => ({ id: z.id, motiv: z.motiv, ring: z.ring, sockel: z.sockel, flocken: z.flocken, text: z.text, ziel: z.ziel, von: z.von, stand: kgStand(z), erreicht: ADMIN || !!k.done[z.id], offen: !!k.open[z.id], probe: z.id === KG_PROBE && !k.kauf[z.id] })),
+    aufgaben: KG_ZIELE.filter(z => z.id !== 'foto' || S.cfg.kgFoto).map(z => ({ id: z.id, motiv: z.motiv, ring: z.ring, sockel: z.sockel, flocken: z.flocken, text: z.text, ziel: z.ziel, von: z.von, stand: kgStand(z), erreicht: ADMIN || !!k.done[z.id], offen: !!k.open[z.id], probe: z.id === KG_PROBE && !k.kauf[z.id], [z.id === KG_PROBE ? 'bildFrei' : 'bild']: KG_BILD[z.id] })),
     kauf: { preis: KG_PREIS, muenzen: () => S.coins, kaufe: kgKaufe },
     onFrei: id => { const q = kgS(); q.done[id] = q.done[id] || Date.now(); q.open[id] = Date.now(); save(); },
-    onSchliessen: () => { if (kgLay !== lay) return; kgZu(); ACT.back('rewards'); }
-  }).catch(e => { console.error(e); });
+    onSchliessen: zu
+  }).catch(panne);
 }
 
 /* ---------- Selbst gebaute Kugeln in der Sicherungsdatei ---------- */

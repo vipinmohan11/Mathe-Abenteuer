@@ -5,3 +5,4 @@
 .kg-on .crbar.pgbar{top:max(82px,calc(env(safe-area-inset-top) + 74px));bottom:auto;right:14px}
 .dz-tile .dz-art .kg-art{display:block;height:52cqw;width:auto;margin:-9cqw 0 0;filter:drop-shadow(0 2cqw 2.4cqw rgba(48,40,34,.24));transition:transform .35s var(--dz-ease)}
 .dz-tile:hover .kg-art{transform:rotate(-4deg)}
+.kg-info{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;color:#2a1f18}.kg-info small{opacity:.7}
