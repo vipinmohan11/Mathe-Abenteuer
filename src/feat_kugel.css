@@ -2,4 +2,6 @@
 .kg-lay{position:fixed;inset:0;z-index:35;background:#c3b3a2}
 .kg-on .nz-bubble,.kg-on .gift-bubble{display:none}
 .kg-on{overflow:hidden}
-.kg-on .crbar.pgbar{top:max(66px,calc(env(safe-area-inset-top) + 54px));bottom:auto;right:14px}
+.kg-on .crbar.pgbar{top:max(82px,calc(env(safe-area-inset-top) + 74px));bottom:auto;right:14px}
+.dz-tile .dz-art .kg-art{display:block;height:52cqw;width:auto;margin:-9cqw 0 0;filter:drop-shadow(0 2cqw 2.4cqw rgba(48,40,34,.24));transition:transform .35s var(--dz-ease)}
+.dz-tile:hover .kg-art{transform:rotate(-4deg)}
