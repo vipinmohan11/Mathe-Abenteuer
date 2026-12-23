@@ -169,7 +169,7 @@ VIEWS.home = () => {
   return dzHead() + hwNoticeHtml() + dzHero('', hello, sub, tree) + freeNoteHtml() + dzSec('Wohin heute?') +
     dzGrid(tiles.length, tiles.map((t, i) => dzTile(Object.assign({ cls: TILE_CLS[i % 3] }, t))).join(''), 'dz-home4') +
     `<div class="dz-foot"><button class="dz-linkbtn dz-snd" data-act="toggleSound" aria-pressed="${S.cfg.sound !== false}" aria-label="${S.cfg.sound !== false ? 'Ton ausschalten' : 'Ton einschalten'}">${ico(S.cfg.sound !== false ? 'speaker' : 'speakerOff', 18)} ${S.cfg.sound !== false ? 'Ton an' : 'Ton aus'}</button><button class="dz-linkbtn" data-act="parent">${ico('gear', 16)} Für Eltern</button></div>
-    ${persistOK ? '' : '<p class="ad-save-warning" role="alert">Gerade kann nichts gespeichert werden. Bitte lass einen Erwachsenen eine Sicherung exportieren.</p>'}`;
+    ${savedOK() ? '' : '<p class="ad-save-warning" role="alert">Gerade kann nichts gespeichert werden. Bitte lass einen Erwachsenen eine Sicherung exportieren.</p>'}`;
 };
 
 /* ---------- Meine Hefte ---------- */

@@ -15,7 +15,7 @@ render();
 idbGet().then(j => {                                // zweite Kopie: falls der Hauptspeicher leer/älter ist
   try {
     const o = j ? JSON.parse(j) : null;
-    if (o && (o.saved || 0) > (S.saved || 0) + 1000) { S = mergeState(o); touchDay(); try { checkUnlocks(); } catch (e) { } toast('♻️', 'Fortschritt wiederhergestellt'); render(); }
+    if (o && (o.saved || 0) > LOAD_SAVED + 1000) { S = mergeState(o); touchDay(); try { checkUnlocks(); } catch (e) { } toast('♻️', 'Fortschritt wiederhergestellt'); render(); }
   } catch (e) { }
-  save();
+  idbReady = true; save();
 });

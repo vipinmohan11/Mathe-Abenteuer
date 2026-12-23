@@ -29,7 +29,7 @@ function ptGlobal() {
   ${ptRow(PT('Geräte direkt abgleichen (WLAN)','Sync devices directly (Wi-Fi)'), PT('Zwei QR-Codes scannen – die Daten gehen direkt von Gerät zu Gerät.','Scan two QR codes – data goes directly from device to device.'), `<button class="btn sm sec" data-act="syOpen">⇄ ${PT('Abgleichen','Sync')}</button>`)}
   ${ptRow(PT('Großer Bildschirm: App vergrößern','Large screen: enlarge app'), PT('Auf breiten Tablets füllt die App den Bildschirm.','On wide tablets the app fills the screen.'), ptSw(S.cfg.fit !== false, 'fitToggle', null, PT('App vergrößern','Enlarge app')))}
   <p class="small mute">${PT('Letztes Backup','Last backup')}: ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString(de?'de-DE':'en-GB'):PT('noch keines','none yet')}. ${PT('Der Lernstand wird automatisch auf diesem Gerät gespeichert.','Progress is saved automatically on this device.')}</p>
-  <p class="small mute">${ADMIN?PT('Admin nutzt eigene Testdaten. Der Stand des Kindes bleibt erhalten.','Admin uses separate test data. Your child’s progress is preserved.'):PT('Admin öffnet einen eigenen Testspeicher.','Admin opens a separate test profile.')}</p>${persistOK?'':`<p class="text-destructive">${PT('Dauerhaftes Speichern ist in diesem Browser gerade nicht möglich.','Persistent storage is currently unavailable in this browser.')}</p>`}</details><textarea class="txt hide" id="expTxt" readonly aria-label="Backup JSON"></textarea></div>`;
+  <p class="small mute">${ADMIN?PT('Admin nutzt eigene Testdaten. Der Stand des Kindes bleibt erhalten.','Admin uses separate test data. Your child’s progress is preserved.'):PT('Admin öffnet einen eigenen Testspeicher.','Admin opens a separate test profile.')}</p>${savedOK()?'':`<p class="text-destructive">${PT('Dauerhaftes Speichern ist in diesem Browser gerade nicht möglich.','Persistent storage is currently unavailable in this browser.')} ${esc(lastSaveErr)}</p>`}<p class="small mute">${PT('Speicherplatz','Storage')}: ${esc(speicherInfo())}</p></details><textarea class="txt hide" id="expTxt" readonly aria-label="Backup JSON"></textarea></div>`;
 }
 function ptRepresentative(id) { return ({ minitest:'testSetup', KOPF:'kopf', geoCards:'geoCards' })[id] || id; }
 function ptRemaining(id) {
@@ -175,3 +175,8 @@ Object.assign(ACT,{
 });
 
 document.addEventListener('change',e=>{const id=e.target.id;if(view!=='parent')return;if(id==='ptTimeTarget')UI.ptTimeTarget=e.target.value;if(id==='ptTimeMinutes')UI.ptTimeMinutes=+e.target.value;if(/^(cfgGoal|cfgLimit|cfgShop|cfgCrMode|cfgCrMin|cfgCrMax)$/.test(id))render();});
+
+/* Wer belegt den Speicher dieser Adresse? (alle Apps auf derselben Adresse teilen sich etwa 5 MB) */
+function speicherInfo() {
+  try { const L = Object.keys(localStorage).map(k => [k, (localStorage.getItem(k) || '').length + k.length]).sort((a, b) => b[1] - a[1]), sum = L.reduce((a, x) => a + x[1], 0), mb = n => (n / 1048576).toFixed(2); return `${mb(sum)} / 5 MB · ` + L.filter(x => x[1] > 20000).slice(0, 6).map(x => `${x[0]} ${mb(x[1])}`).join(' · '); } catch (e) { return '–'; }
+}

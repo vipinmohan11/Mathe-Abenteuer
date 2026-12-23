@@ -11130,7 +11130,36 @@ function idbOpen() {
     try { const r = indexedDB.open('mathe_abenteuer' + SFX, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
   });
 }
-function idbPut(j) { idbOpen().then(db => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(j, 'state'); tx.oncomplete = () => db.close(); }).catch(() => { }); }
+/* Zweite Kopie. Vor dem Abgleich beim Start (boot.js, idbReady) wird sie NIE überschrieben: Sie kann neuer sein als der Hauptspeicher. */
+let idbReady = false, idbOK = false, idbLast = null;
+function idbSet(k, v) { return idbOpen().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => { db.close(); res(true); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; })); }
+function idbRead(k) { return idbOpen().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { res(q.result); db.close(); }; q.onerror = () => { res(null); db.close(); }; })).catch(() => null); }
+function idbPut(j) {
+  if (!idbReady) { idbLast = j; return Promise.resolve(false); }
+  return idbSet('state', j).then(() => { idbOK = true; return true; }, () => { idbOK = false; return false; }).then(ok => { warnSync(); return ok; });
+}
+/* Gespeichert ist, was in mindestens einem der beiden Speicher liegt. */
+const savedOK = () => persistOK || idbOK;
+let warnWas = false;
+function warnSync() { const w = !savedOK(); if (w === warnWas) return; warnWas = w; if (view === 'home') render(); }
+/* Hauptspeicher voll (etwa 5 MB, geteilt mit allen Apps derselben Adresse): die automatischen Schnappschüsse dieser App ziehen in die Datenbank um.
+   Erst dort schreiben und zurücklesen, dann hier leeren. Der Lernstand selbst und fremde Schlüssel werden nie angefasst. */
+const ENG_KEY = 'mathe_abenteuer_eng';
+const isEng = () => { try { return localStorage.getItem(ENG_KEY) === '1'; } catch (e) { return false; } };
+let raumLauf = false;
+async function raumSchaffen() {
+  if (raumLauf) return; raumLauf = true;
+  try {
+    for (const k of ['mathe_abenteuer_preimport', 'mathe_abenteuer_bak2', 'mathe_abenteuer_bak1', 'mathe_abenteuer_bak2_admin', 'mathe_abenteuer_bak1_admin']) {
+      const v = localStorage.getItem(k); if (!v) continue;
+      await idbSet('ls_' + k, v); if (await idbRead('ls_' + k) !== v) continue;
+      localStorage.setItem(k, '');
+    }
+    localStorage.setItem(ENG_KEY, '1');
+    localStorage.setItem(KEY, JSON.stringify(S)); persistOK = true; lastSaveErr = '';
+  } catch (e) { console.error(e); }
+  warnSync();
+}
 function idbGet() {
   return idbOpen().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { res(q.result); db.close(); }; q.onerror = () => res(null); })).catch(() => null);
 }
@@ -11139,13 +11168,15 @@ function save() {
   const j = JSON.stringify(S);
   try { localStorage.setItem(KEY, j); persistOK = true; }
   catch (e) { persistOK = false; lastSaveErr = String(e && e.name || e); memStore = JSON.parse(j); }
-  clearTimeout(idbTimer); idbTimer = setTimeout(() => idbPut(j), 700);
-  if (persistOK && Date.now() - bakTimer > 30 * 60 * 1000) {          // rollende Schnappschüsse (alle 30 Min.)
+  clearTimeout(idbTimer); idbTimer = setTimeout(() => { idbPut(j).then(() => { if (!persistOK && idbReady) raumSchaffen(); }); }, persistOK ? 700 : 60);
+  if (persistOK && Date.now() - bakTimer > 30 * 60 * 1000) {          // rollende Schnappschüsse (alle 30 Min.); bei wenig Platz in die Datenbank
     bakTimer = Date.now();
-    try { const old = localStorage.getItem(BKUP[0]); if (old) localStorage.setItem(BKUP[1], old); localStorage.setItem(BKUP[0], j); } catch (e) { }
+    if (isEng()) { if (idbReady) idbRead('bak1').then(o => o && idbSet('bak2', o)).then(() => idbSet('bak1', j)).catch(() => { }); }
+    else { try { const old = localStorage.getItem(BKUP[0]); if (old) localStorage.setItem(BKUP[1], old); localStorage.setItem(BKUP[0], j); } catch (e) { } }
   }
 }
 let S = load();
+const LOAD_SAVED = S.saved || 0;                    // Stand des Hauptspeichers beim Start, bevor irgendetwas neu speichert
 
 /* ---------- levels / medals / topics ---------- */
 const cumNeed = n => 15 * n * (n - 1) / 2;
@@ -12868,7 +12899,7 @@ VIEWS.home = () => {
   return dzHead() + hwNoticeHtml() + dzHero('', hello, sub, tree) + freeNoteHtml() + dzSec('Wohin heute?') +
     dzGrid(tiles.length, tiles.map((t, i) => dzTile(Object.assign({ cls: TILE_CLS[i % 3] }, t))).join(''), 'dz-home4') +
     `<div class="dz-foot"><button class="dz-linkbtn dz-snd" data-act="toggleSound" aria-pressed="${S.cfg.sound !== false}" aria-label="${S.cfg.sound !== false ? 'Ton ausschalten' : 'Ton einschalten'}">${ico(S.cfg.sound !== false ? 'speaker' : 'speakerOff', 18)} ${S.cfg.sound !== false ? 'Ton an' : 'Ton aus'}</button><button class="dz-linkbtn" data-act="parent">${ico('gear', 16)} Für Eltern</button></div>
-    ${persistOK ? '' : '<p class="ad-save-warning" role="alert">Gerade kann nichts gespeichert werden. Bitte lass einen Erwachsenen eine Sicherung exportieren.</p>'}`;
+    ${savedOK() ? '' : '<p class="ad-save-warning" role="alert">Gerade kann nichts gespeichert werden. Bitte lass einen Erwachsenen eine Sicherung exportieren.</p>'}`;
 };
 
 /* ---------- Meine Hefte ---------- */
@@ -14047,7 +14078,7 @@ registerFeature({
   goals: () => []
 });
 
-const APP_BUILD = '95af8ee6';
+const APP_BUILD = 'c02d888b';
 /* =====================================================================
    ELTERN-BEREICH (PIN-geschützt) – zweisprachig: Deutsch / English (nur dieser Bereich; die App für das Kind bleibt Deutsch)
    S.cfg.plang = 'de' | 'en'. Texte: PT('deutsch', 'english').
@@ -14078,7 +14109,7 @@ function ptGlobal() {
   ${ptRow(PT('Geräte direkt abgleichen (WLAN)','Sync devices directly (Wi-Fi)'), PT('Zwei QR-Codes scannen – die Daten gehen direkt von Gerät zu Gerät.','Scan two QR codes – data goes directly from device to device.'), `<button class="btn sm sec" data-act="syOpen">⇄ ${PT('Abgleichen','Sync')}</button>`)}
   ${ptRow(PT('Großer Bildschirm: App vergrößern','Large screen: enlarge app'), PT('Auf breiten Tablets füllt die App den Bildschirm.','On wide tablets the app fills the screen.'), ptSw(S.cfg.fit !== false, 'fitToggle', null, PT('App vergrößern','Enlarge app')))}
   <p class="small mute">${PT('Letztes Backup','Last backup')}: ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString(de?'de-DE':'en-GB'):PT('noch keines','none yet')}. ${PT('Der Lernstand wird automatisch auf diesem Gerät gespeichert.','Progress is saved automatically on this device.')}</p>
-  <p class="small mute">${ADMIN?PT('Admin nutzt eigene Testdaten. Der Stand des Kindes bleibt erhalten.','Admin uses separate test data. Your child’s progress is preserved.'):PT('Admin öffnet einen eigenen Testspeicher.','Admin opens a separate test profile.')}</p>${persistOK?'':`<p class="text-destructive">${PT('Dauerhaftes Speichern ist in diesem Browser gerade nicht möglich.','Persistent storage is currently unavailable in this browser.')}</p>`}</details><textarea class="txt hide" id="expTxt" readonly aria-label="Backup JSON"></textarea></div>`;
+  <p class="small mute">${ADMIN?PT('Admin nutzt eigene Testdaten. Der Stand des Kindes bleibt erhalten.','Admin uses separate test data. Your child’s progress is preserved.'):PT('Admin öffnet einen eigenen Testspeicher.','Admin opens a separate test profile.')}</p>${savedOK()?'':`<p class="text-destructive">${PT('Dauerhaftes Speichern ist in diesem Browser gerade nicht möglich.','Persistent storage is currently unavailable in this browser.')} ${esc(lastSaveErr)}</p>`}<p class="small mute">${PT('Speicherplatz','Storage')}: ${esc(speicherInfo())}</p></details><textarea class="txt hide" id="expTxt" readonly aria-label="Backup JSON"></textarea></div>`;
 }
 function ptRepresentative(id) { return ({ minitest:'testSetup', KOPF:'kopf', geoCards:'geoCards' })[id] || id; }
 function ptRemaining(id) {
@@ -14224,6 +14255,11 @@ Object.assign(ACT,{
 });
 
 document.addEventListener('change',e=>{const id=e.target.id;if(view!=='parent')return;if(id==='ptTimeTarget')UI.ptTimeTarget=e.target.value;if(id==='ptTimeMinutes')UI.ptTimeMinutes=+e.target.value;if(/^(cfgGoal|cfgLimit|cfgShop|cfgCrMode|cfgCrMin|cfgCrMax)$/.test(id))render();});
+
+/* Wer belegt den Speicher dieser Adresse? (alle Apps auf derselben Adresse teilen sich etwa 5 MB) */
+function speicherInfo() {
+  try { const L = Object.keys(localStorage).map(k => [k, (localStorage.getItem(k) || '').length + k.length]).sort((a, b) => b[1] - a[1]), sum = L.reduce((a, x) => a + x[1], 0), mb = n => (n / 1048576).toFixed(2); return `${mb(sum)} / 5 MB · ` + L.filter(x => x[1] > 20000).slice(0, 6).map(x => `${x[0]} ${mb(x[1])}`).join(' · '); } catch (e) { return '–'; }
+}
 
 /* =====================================================================
    LUSTIGE FAKTEN: kleine Staun-Häppchen zum Durchblättern. Keine Belohnung, kein Druck, keine Punkte.
@@ -21696,9 +21732,9 @@ render();
 idbGet().then(j => {                                // zweite Kopie: falls der Hauptspeicher leer/älter ist
   try {
     const o = j ? JSON.parse(j) : null;
-    if (o && (o.saved || 0) > (S.saved || 0) + 1000) { S = mergeState(o); touchDay(); try { checkUnlocks(); } catch (e) { } toast('♻️', 'Fortschritt wiederhergestellt'); render(); }
+    if (o && (o.saved || 0) > LOAD_SAVED + 1000) { S = mergeState(o); touchDay(); try { checkUnlocks(); } catch (e) { } toast('♻️', 'Fortschritt wiederhergestellt'); render(); }
   } catch (e) { }
-  save();
+  idbReady = true; save();
 });
 
 </script>

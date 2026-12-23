@@ -107,7 +107,36 @@ function idbOpen() {
     try { const r = indexedDB.open('mathe_abenteuer' + SFX, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
   });
 }
-function idbPut(j) { idbOpen().then(db => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(j, 'state'); tx.oncomplete = () => db.close(); }).catch(() => { }); }
+/* Zweite Kopie. Vor dem Abgleich beim Start (boot.js, idbReady) wird sie NIE überschrieben: Sie kann neuer sein als der Hauptspeicher. */
+let idbReady = false, idbOK = false, idbLast = null;
+function idbSet(k, v) { return idbOpen().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => { db.close(); res(true); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; })); }
+function idbRead(k) { return idbOpen().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { res(q.result); db.close(); }; q.onerror = () => { res(null); db.close(); }; })).catch(() => null); }
+function idbPut(j) {
+  if (!idbReady) { idbLast = j; return Promise.resolve(false); }
+  return idbSet('state', j).then(() => { idbOK = true; return true; }, () => { idbOK = false; return false; }).then(ok => { warnSync(); return ok; });
+}
+/* Gespeichert ist, was in mindestens einem der beiden Speicher liegt. */
+const savedOK = () => persistOK || idbOK;
+let warnWas = false;
+function warnSync() { const w = !savedOK(); if (w === warnWas) return; warnWas = w; if (view === 'home') render(); }
+/* Hauptspeicher voll (etwa 5 MB, geteilt mit allen Apps derselben Adresse): die automatischen Schnappschüsse dieser App ziehen in die Datenbank um.
+   Erst dort schreiben und zurücklesen, dann hier leeren. Der Lernstand selbst und fremde Schlüssel werden nie angefasst. */
+const ENG_KEY = 'mathe_abenteuer_eng';
+const isEng = () => { try { return localStorage.getItem(ENG_KEY) === '1'; } catch (e) { return false; } };
+let raumLauf = false;
+async function raumSchaffen() {
+  if (raumLauf) return; raumLauf = true;
+  try {
+    for (const k of ['mathe_abenteuer_preimport', 'mathe_abenteuer_bak2', 'mathe_abenteuer_bak1', 'mathe_abenteuer_bak2_admin', 'mathe_abenteuer_bak1_admin']) {
+      const v = localStorage.getItem(k); if (!v) continue;
+      await idbSet('ls_' + k, v); if (await idbRead('ls_' + k) !== v) continue;
+      localStorage.setItem(k, '');
+    }
+    localStorage.setItem(ENG_KEY, '1');
+    localStorage.setItem(KEY, JSON.stringify(S)); persistOK = true; lastSaveErr = '';
+  } catch (e) { console.error(e); }
+  warnSync();
+}
 function idbGet() {
   return idbOpen().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { res(q.result); db.close(); }; q.onerror = () => res(null); })).catch(() => null);
 }
@@ -116,13 +145,15 @@ function save() {
   const j = JSON.stringify(S);
   try { localStorage.setItem(KEY, j); persistOK = true; }
   catch (e) { persistOK = false; lastSaveErr = String(e && e.name || e); memStore = JSON.parse(j); }
-  clearTimeout(idbTimer); idbTimer = setTimeout(() => idbPut(j), 700);
-  if (persistOK && Date.now() - bakTimer > 30 * 60 * 1000) {          // rollende Schnappschüsse (alle 30 Min.)
+  clearTimeout(idbTimer); idbTimer = setTimeout(() => { idbPut(j).then(() => { if (!persistOK && idbReady) raumSchaffen(); }); }, persistOK ? 700 : 60);
+  if (persistOK && Date.now() - bakTimer > 30 * 60 * 1000) {          // rollende Schnappschüsse (alle 30 Min.); bei wenig Platz in die Datenbank
     bakTimer = Date.now();
-    try { const old = localStorage.getItem(BKUP[0]); if (old) localStorage.setItem(BKUP[1], old); localStorage.setItem(BKUP[0], j); } catch (e) { }
+    if (isEng()) { if (idbReady) idbRead('bak1').then(o => o && idbSet('bak2', o)).then(() => idbSet('bak1', j)).catch(() => { }); }
+    else { try { const old = localStorage.getItem(BKUP[0]); if (old) localStorage.setItem(BKUP[1], old); localStorage.setItem(BKUP[0], j); } catch (e) { } }
   }
 }
 let S = load();
+const LOAD_SAVED = S.saved || 0;                    // Stand des Hauptspeichers beim Start, bevor irgendetwas neu speichert
 
 /* ---------- levels / medals / topics ---------- */
 const cumNeed = n => 15 * n * (n - 1) / 2;
