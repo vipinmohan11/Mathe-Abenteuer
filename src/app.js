@@ -548,9 +548,10 @@ VIEWS.limit = () => `<div class="card result"><div style="margin:auto;width:170p
   <div class="row wrap" style="justify-content:center"><button class="btn big" data-act="home">Zum Start</button><button class="btn sec big" data-act="limitUnlock">Eltern: heute weiter üben</button></div></div>`;
 
 /* ----- Eltern: siehe feat_eltern.js ----- */
-function exportData() {
+async function exportData() {
+  const kg = await kgBackup();                                      // selbst gebaute Schneekugeln (feat_kugel.js)
   if (typeof syMark === 'function') syMark(S);                       // Stand-Punkt für späteres genaues Zusammenführen (feat_sync.js)
-  const j = JSON.stringify(S, null, 1);
+  const j = JSON.stringify(kg ? Object.assign({}, S, { kugelBilder: kg }) : S, null, 1);
   if (typeof syPutBase === 'function') syPutBase(S.syncId, JSON.stringify(S));
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'denkzauber-sicherung-' + ymd() + '.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { }
   S.lastBackup = Date.now(); save();
@@ -731,7 +732,7 @@ const ACT = {
   parent: () => requirePin('parentGo', undefined, true), parentGo: () => go('parent'), print: () => window.print(),
   dzFlag: id => { S.flags = S.flags || {}; S.flags[id] = !flagOn(id); save(); render(); },
   saveName: () => { S.name = ($('#nameIn').value || '').trim().slice(0, 20); save(); toast('✅', 'Gespeichert'); render(); },
-  export: exportData, importYes: () => { closeModal(); importData(UI.pending, true); },
+  export: exportData, importYes: () => { closeModal(); kgRestore(UI.pending); importData(UI.pending, true); },
   limitUnlock: () => requirePin('limitUnlockYes'), limitUnlockYes: () => { touchDay(); S.daily.unlocked = true; save(); toast('✅', 'Heute ohne Limit'); go('home', { say: '' }); },
   pinKey, pinDone: () => pinSucceed(), pinCancel: () => { PIN = null; closeModal(); },
   pinForgot: () => { PIN.mode = 'recover'; PIN.buf = ''; PIN.msg = 'Gib den 8-stelligen Notfall-Code ein.'; pinDraw(); },

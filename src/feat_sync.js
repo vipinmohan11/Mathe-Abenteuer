@@ -119,7 +119,7 @@ async function syFileMerge(txt) {
   try { o = JSON.parse(txt); if (!o || typeof o.coins !== 'number') throw 0; } catch (e) { toast('⚠️', PT('Die Datei konnte nicht gelesen werden.', 'The file could not be read.')); return; }
   o = mergeState(o);
   const base = await syFindBase(S, o), m = syMerge(S, o, base);
-  SY.pend = { m, other: o };
+  SY.pend = { m, other: o, txt };
   modal(PT('Mit diesem Gerät zusammenführen?', 'Merge into this device?'),
     `${sumTable([PT('Hier', 'Here'), PT('Datei', 'File'), PT('Zusammen', 'Merged')], [saveSummary(S), saveSummary(o), saveSummary(m)])}
     <p class="small mute">${base ? PT('Gemeinsamer Stand gefunden ✓ – alles wird genau zusammengezählt.', 'Common state found ✓ – everything is added up exactly.') : PT('Erster Abgleich: Es wird jeweils der höhere Wert genommen, Besitz und Listen werden vereint.', 'First sync: the higher value is kept, items and lists are combined.')} ${PT('Der jetzige Stand wird vorher zusätzlich aufgehoben.', 'The current state is kept as an extra copy first.')}</p>`,
@@ -318,7 +318,7 @@ Object.assign(ACT, {
   syCopy: () => { const t = $('#syOut'); if (!t) return; t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('📋', PT('Kopiert', 'Copied'))); } catch (e) { try { document.execCommand('copy'); } catch (x) { } } },
   syCancel: () => syClose(),
   syRetry: () => { syClose(); SY.step = 'start'; syDraw(); },
-  syFileYes: () => { const p = SY.pend; SY.pend = null; closeModal(); if (!p) return; const before = saveSummary(S); syApply(p.m); go('home', { say: '' });
+  syFileYes: () => { const p = SY.pend; SY.pend = null; closeModal(); if (!p) return; const before = saveSummary(S); syApply(p.m); kgRestore(p.txt); go('home', { say: '' });
     modal(PT('Zusammengeführt ✓', 'Merged ✓'), sumTable([PT('Vorher', 'Before'), PT('Jetzt', 'Now')], [before, saveSummary(S)]) + `<p class="small mute">${PT('Tipp: Jetzt hier „Backup speichern“ und die Datei auf dem anderen Gerät ebenfalls zusammenführen – dann haben beide denselben Stand.', 'Tip: now “Save backup” here and merge that file on the other device too – then both have the same progress.')}</p>`, '', '', '', 'OK'); }
 });
 document.addEventListener('change', e => {

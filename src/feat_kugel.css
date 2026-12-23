@@ -1,0 +1,5 @@
+/* Schneekugeln: liegt über der Seite, aber unter Zeit-Anzeige (40), Hinweisen (60) und Fenstern (70) */
+.kg-lay{position:fixed;inset:0;z-index:35;background:#c3b3a2}
+.kg-on .nz-bubble,.kg-on .gift-bubble{display:none}
+.kg-on{overflow:hidden}
+.kg-on .crbar.pgbar{top:max(66px,calc(env(safe-area-inset-top) + 54px));bottom:auto;right:14px}

@@ -250,6 +250,7 @@ function worldTile(id, i) {
   if (id === 'punkte') return dzTile({ cls, art: 'punkte', title: 'Blinkis Punktkarten', sub: (typeof pkSub === 'function') ? pkSub() : 'Zählen wie ein Computer', act: 'punkte' });
   if (id === 'venola') return dzTile({ cls, art: 'venola', title: 'Venola Holmes', sub: (typeof vnSub === 'function') ? vnSub() : 'Codes und Fälle', act: 'venola' });
   if (id === 'welt') return dzTile({ cls, html: dzPassport(), title: 'Meine Weltreise', sub: (typeof wList === 'function') ? `${wList().filter(p => WA.isOpen(p.id)).length} Länder offen` : 'Entdeckerpass', act: 'welt' });
+  if (id === 'kugel') return dzTile({ cls, html: KG_ART, title: 'Schneekugeln', sub: kgSub(), act: 'kugel', pulse: kgReif().length > 0 });
   const nm = { wesen: 'Meine Wesen', buch: 'Mein Buch', insel: 'Meine Insel' }[id];
   return dzTile({ cls, art: id === 'wesen' ? 'fino' : id === 'buch' ? 'hefte' : 'welt', title: nm, sub: f && f.sub ? f.sub() : '', act: id, tag });
 }
@@ -260,7 +261,7 @@ const worldTileL = (id, i) => {
   return tagged.replace('class="dz-tile ', 'class="dz-tile locked ');
 };
 VIEWS.rewards = () => {
-  const ids = ['shop', 'welt', 'memory'].concat(DZ_FLAGS.map(x => x.id).filter(flagOn)).filter(id => id === 'shop' || id === 'memory' || FEATS[id]);
+  const ids = ['shop', 'welt', 'memory', 'kugel'].concat(DZ_FLAGS.map(x => x.id).filter(flagOn)).filter(id => id === 'shop' || id === 'memory' || FEATS[id]);
   return topBar('Meine Welt', 'home') + dzHero('', 'Meine Welt', 'Von dir verdient. Für dich gemacht.', '', 'sm') + dzSec('Entdecken & sammeln') +
     dzGrid(HOME_N, ids.map(worldTileL).join('') + ((typeof bbActive === 'function' && bbActive()) ? bbTile(TILE_CLS[ids.length % 3]) : ''), 'dz-home4 dz-kreativ') +   // Bonbon-Liste nur bis 10.12.2026
     `<p class="ad-creative-note">${creativeOK() ? (creativeMode() === 'always' ? 'Deine Kreativbereiche sind offen.' : `Deine Kreativzeit: ${fmtT(creativeLeft())}`) : esc(creativeInfo())}</p>`;

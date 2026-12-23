@@ -60,6 +60,7 @@ const DEF = () => ({
 function mergeState(raw) {
   const d = DEF();
   if (!raw || typeof raw !== 'object') return d;
+  delete raw.kugelBilder;                            // Bilder aus der Sicherung gehören in ihre eigene Datenbank (feat_kugel.js), nie in den Lernstand
   for (const k of Object.keys(raw)) {                // unbekannte Felder bleiben erhalten
     const v = raw[k]; if (v === undefined || v === null) continue;
     if (isObj(d[k]) && isObj(v)) d[k] = Object.assign(d[k], v); else d[k] = v;
